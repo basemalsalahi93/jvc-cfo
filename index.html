@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real Estate Market Evolution (2015-2025)</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- Custom Tailwind Config for dark mode and primary color -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': '#4f46e5', // Indigo-600 (PSF)
+                        'secondary': '#10b981', // Emerald-500 (Transactions)
+                        'avg-rent': '#f59e0b', // Amber-500 (Avg Rent)
+                        'studio': '#14b8a6', // Teal-500
+                        'one-bed': '#f87171', // Red-400
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Ensuring chart container height is manageable and responsive */
+        .chart-container {
+            position: relative;
+            height: 40vh; /* Responsive height */
+            width: 100%;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 p-4 sm:p-8 font-sans transition-colors duration-300">
+
+    <div class="max-w-6xl mx-auto">
+        <!-- Header -->
+        <header class="text-center mb-12">
+            <h1 class="text-4xl sm:text-5xl font-extrabold text-primary mb-2 tracking-tight">
+                JVC
+            </h1>
+            <p class="text-lg text-gray-600 dark:text-gray-400">
+                A Visual Analysis of Key Metrics (2015 - 2025)
+            </p>
+        </header>
+
+        <!-- Main Dashboard Layout (Two Charts) -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+
+            <!-- Chart 1: Price and Rent Trends -->
+            <div class="bg-white dark:bg-gray-800 shadow-xl rounded-2xl p-6 border border-gray-200 dark:border-gray-700">
+                <h2 class="text-2xl font-semibold mb-4 border-b pb-2 border-primary/20 text-avg-rent">
+                    Price Per Square Foot & Detailed Rent Trends
+                </h2>
+                <div class="chart-container">
+                    <canvas id="priceRentChart"></canvas>
+                </div>
+                <p class="text-sm mt-4 text-gray-500 dark:text-gray-400">
+                    Compares property pricing (PSF) with the average rent and specific unit rents, highlighting the diverging paths between different segments.
+                </p>
+            </div>
+
+            <!-- Chart 2: Volume -->
+            <div class="bg-white dark:bg-gray-800 shadow-xl rounded-2xl p-6 border border-gray-200 dark:border-gray-700">
+                <h2 class="text-2xl font-semibold mb-4 border-b pb-2 border-secondary/20 text-secondary">
+                    Market Volume (Total Transactions)
+                </h2>
+                <div class="chart-container">
+                    <canvas id="volumeShareChart"></canvas>
+                </div>
+                <p class="text-sm mt-4 text-gray-500 dark:text-gray-400">
+                    Highlights the dramatic transaction volume spike in 2020, likely indicating a market correction or stimulus, followed by a steady recovery and massive growth to 2025.
+                </p>
+            </div>
+        </div>
+
+        
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // New market data provided by the user (2016 data omitted as it was not provided in the new set)
+            const marketData = [
+                { year: 2015, psf: 860, rent: 47000, transactions: 371, studio: null, oneBed: null },
+                { year: 2017, psf: 880, rent: 66000, transactions: 165, studio: 45000, oneBed: 62000 },
+                { year: 2019, psf: 833.5, rent: 55712, transactions: 85, studio: 35000, oneBed: 50000 },
+                { year: 2020, psf: 659.5, rent: 47662, transactions: 1988, studio: 28500, oneBed: 42500 },
+                { year: 2021, psf: 800, rent: 46715, transactions: 410, studio: 45000, oneBed: 44000 },
+                { year: 2023, psf: 953, rent: 68000, transactions: 2005, studio: 42000, oneBed: 59000 },
+                { year: 2025, psf: 1281, rent: 91385, transactions: 7198, studio: 52000, oneBed: 74000 },
+            ];
+
+            const labels = marketData.map(d => d.year);
+            const psfData = marketData.map(d => d.psf);
+            const rentData = marketData.map(d => d.rent);
+            const studioRentData = marketData.map(d => d.studio);
+            const oneBedRentData = marketData.map(d => d.oneBed);
+            const transactionData = marketData.map(d => d.transactions);
+
+
+            // --- CHART 1: Price and Rent Trends ---
+            const ctx1 = document.getElementById('priceRentChart').getContext('2d');
+            new Chart(ctx1, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Average Price Per Square Foot',
+                            data: psfData,
+                            borderColor: 'rgb(79, 70, 229)', // primary (Indigo)
+                            backgroundColor: 'rgba(79, 70, 229, 0.2)',
+                            fill: true,
+                            tension: 0.3,
+                            yAxisID: 'yPSF',
+                        },
+                        {
+                            label: 'Average Rent (All Units)',
+                            data: rentData,
+                            borderColor: 'rgb(245, 158, 11)', // avg-rent (Amber)
+                            backgroundColor: 'rgb(245, 158, 11, 0.2)',
+                            fill: false,
+                            tension: 0.3,
+                            yAxisID: 'yRent',
+                            borderWidth: 3, // Thicker line for overall average
+                        },
+                        {
+                            label: 'Studio Rent',
+                            data: studioRentData,
+                            borderColor: 'rgb(20, 184, 166)', // studio (Teal)
+                            backgroundColor: 'transparent',
+                            fill: false,
+                            tension: 0.4,
+                            borderDash: [5, 5],
+                            yAxisID: 'yRent',
+                        },
+                        {
+                            label: '1-Bedroom Rent',
+                            data: oneBedRentData,
+                            borderColor: 'rgb(248, 113, 113)', // one-bed (Red)
+                            backgroundColor: 'transparent',
+                            fill: false,
+                            tension: 0.4,
+                            borderDash: [2, 2],
+                            yAxisID: 'yRent',
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top', labels: { color: document.body.classList.contains('dark') ? '#ccc' : '#333' } },
+                        title: { display: false },
+                        tooltip: { mode: 'index', intersect: false }
+                    },
+                    scales: {
+                        x: {
+                            title: { display: true, text: 'Year', color: document.body.classList.contains('dark') ? '#ccc' : '#333' },
+                            ticks: { color: document.body.classList.contains('dark') ? '#ccc' : '#333' },
+                            grid: { color: document.body.classList.contains('dark') ? '#444' : '#eee' }
+                        },
+                        yPSF: {
+                            type: 'linear',
+                            position: 'left',
+                            title: { display: true, text: 'Price Per Square Foot', color: 'rgb(79, 70, 229)' },
+                            ticks: { color: 'rgb(79, 70, 229)' },
+                            grid: { color: document.body.classList.contains('dark') ? '#444' : '#eee' }
+                        },
+                        yRent: {
+                            type: 'linear',
+                            position: 'right',
+                            title: { display: true, text: 'Annual Rent (Currency)', color: 'rgb(245, 158, 11)' },
+                            ticks: { color: 'rgb(245, 158, 11)' },
+                            grid: { drawOnChartArea: false }
+                        }
+                    }
+                }
+            });
+
+            // --- CHART 2: Volume ---
+            const ctx2 = document.getElementById('volumeShareChart').getContext('2d');
+            new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Total Transactions',
+                            data: transactionData,
+                            backgroundColor: 'rgb(16, 184, 137)', // secondary (Emerald)
+                            yAxisID: 'yTrans',
+                        },
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top', labels: { color: document.body.classList.contains('dark') ? '#ccc' : '#333' } },
+                        title: { display: false },
+                        tooltip: { mode: 'index', intersect: false }
+                    },
+                    scales: {
+                        x: {
+                            title: { display: true, text: 'Year', color: document.body.classList.contains('dark') ? '#ccc' : '#333' },
+                            ticks: { color: document.body.classList.contains('dark') ? '#ccc' : '#333' },
+                            grid: { color: document.body.classList.contains('dark') ? '#444' : '#eee' }
+                        },
+                        yTrans: {
+                            type: 'linear',
+                            position: 'left',
+                            title: { display: true, text: 'Total Transactions', color: 'rgb(16, 184, 137)' },
+                            ticks: { color: 'rgb(16, 184, 137)', callback: (value) => value.toLocaleString() },
+                            grid: { color: document.body.classList.contains('dark') ? '#444' : '#eee' }
+                        },
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
